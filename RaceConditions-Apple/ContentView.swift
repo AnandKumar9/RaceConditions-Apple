@@ -2,15 +2,14 @@ import SwiftUI
 import Playgrounds
 
 struct ContentView: View {
-    private let primitives = [
-        "Class",
-        "GCD",
-        "Actor",
-        "NSLock",
-        "osUnfairAllocatedLock",
-        "Mutex",
-        "Atomic"
-    ]
+    private enum SimulationState {
+        case running
+        case finished(String)
+    }
+
+    @State private var simulations: [SwiftPrimitive: SimulationState] = [:]
+
+    private let primitives = SwiftPrimitive.allCases
 
     private let accent = Color(red: 0.25, green: 0.49, blue: 0.53)
 
@@ -33,9 +32,13 @@ struct ContentView: View {
 
                         HStack(spacing: 12) {
                             Button {
-                                // The demonstration will be wired up here.
+                                simulations[primitive] = .running
+                                Task {
+                                    let result = await simulatePossibleRaceCondition(primitive)
+                                    simulations[primitive] = .finished(result)
+                                }
                             } label: {
-                                Text(primitive)
+                                Text(primitive.rawValue)
                                     .font(.body.weight(.medium))
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 5)
@@ -46,13 +49,25 @@ struct ContentView: View {
                                     }
                             }
                             .buttonStyle(.plain)
+                            .disabled(isRunning(primitive))
 
                             Spacer(minLength: 0)
 
-                            Text("—")
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.trailing)
-                                .accessibilityLabel("No result for \(primitive) yet")
+                            Group {
+                                switch simulations[primitive] {
+                                case .running:
+                                    ProgressView()
+                                        .controlSize(.small)
+                                        .accessibilityLabel("Simulating \(primitive.rawValue)")
+                                case .finished(let result):
+                                    Text(result)
+                                case nil:
+                                    Text("—")
+                                        .accessibilityLabel("No result for \(primitive.rawValue) yet")
+                                }
+                            }
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.trailing)
                         }
                         .padding(.vertical, 3)
                     }
@@ -71,6 +86,13 @@ struct ContentView: View {
         .frame(maxWidth: .infinity)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(accent.opacity(0.07).ignoresSafeArea())
+    }
+
+    private func isRunning(_ primitive: SwiftPrimitive) -> Bool {
+        if case .running = simulations[primitive] {
+            return true
+        }
+        return false
     }
 }
 
