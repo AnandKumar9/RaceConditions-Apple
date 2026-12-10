@@ -11,7 +11,9 @@ func simulatePossibleRaceCondition(_ primitive: SwiftPrimitive) async -> String 
     let counter: SwiftPrimitiveConcurrencyTester = switch primitive {
         case .plainClass:
             CounterClass()
-        case .gcdWithCombine, .actor:
+        case .gcdWithCombine:
+            CounterGCDWithCombine()
+        case .actor:
             CounterActor()
         case .nsLock:
             CounterNSLock()

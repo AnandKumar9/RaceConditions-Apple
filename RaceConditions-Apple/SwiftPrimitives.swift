@@ -40,6 +40,36 @@ nonisolated final class CounterClass: SwiftPrimitiveConcurrencyTester, @unchecke
     }
 }
 
+nonisolated final class CounterGCDWithCombine: SwiftPrimitiveConcurrencyTester, @unchecked Sendable {
+    private let queue = DispatchQueue(label: "CounterGCDWithCombine")
+    private var value = 0
+
+    func increment(iterationIndex: Int) async -> Int {
+        await perform {
+            self.value += 1
+            return self.value
+        }
+    }
+
+    func getValue() async -> Int {
+        await perform { self.value }
+    }
+
+    private func perform(_ operation: @escaping @Sendable () -> Int) async -> Int {
+        await Task {
+            let results = Just(())
+                .receive(on: queue)
+                .map { operation() }
+                .values
+
+            for await result in results {
+                return result
+            }
+            preconditionFailure("Just must publish one result")
+        }.value
+    }
+}
+
 actor CounterActor: SwiftPrimitiveConcurrencyTester {
     var value = 0
 
