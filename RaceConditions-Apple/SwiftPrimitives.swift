@@ -34,4 +34,11 @@ nonisolated final class CounterClass: SwiftPrimitiveConcurrencyTester, @unchecke
     }
 }
 
+actor CounterActor: SwiftPrimitiveConcurrencyTester {
+    var value = 0
 
+    func increment(iterationIndex: Int) -> Int {
+        value = value + 1
+        return value
+    }
+}
