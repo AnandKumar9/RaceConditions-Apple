@@ -34,11 +34,7 @@ struct ContentView: View {
                             Button {
                                 simulations[primitive] = .running
                                 Task {
-                                    let result = if primitive == .plainClass {
-                                        await simulatePossibleRaceCondition(primitive)
-                                    } else {
-                                        await simulatePossibleRaceCondition_actor(primitive)
-                                    }
+                                    let result = await simulatePossibleRaceCondition(primitive)
                                     simulations[primitive] = .finished(result)
                                 }
                             } label: {

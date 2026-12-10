@@ -23,6 +23,7 @@ enum SwiftPrimitive: String, CaseIterable {
 
 nonisolated protocol SwiftPrimitiveConcurrencyTester: Sendable {
     func increment(iterationIndex: Int) async -> Int
+    func getValue() async -> Int
 }
 
 nonisolated final class CounterClass: SwiftPrimitiveConcurrencyTester, @unchecked Sendable {
@@ -32,6 +33,10 @@ nonisolated final class CounterClass: SwiftPrimitiveConcurrencyTester, @unchecke
         value = value + 1
         return value
     }
+
+    func getValue() -> Int {
+        value
+    }
 }
 
 actor CounterActor: SwiftPrimitiveConcurrencyTester {
@@ -39,6 +44,31 @@ actor CounterActor: SwiftPrimitiveConcurrencyTester {
 
     func increment(iterationIndex: Int) -> Int {
         value = value + 1
+        return value
+    }
+
+    func getValue() -> Int {
+        value
+    }
+}
+
+nonisolated final class CounterNSLock: @unchecked Sendable, SwiftPrimitiveConcurrencyTester {
+    private var value = 0
+    private let lock = NSLock()
+
+    func increment(iterationIndex: Int) -> Int {
+        lock.lock()
+        value += 1
+        let incrementedValue = value
+        lock.unlock()
+        
+        return incrementedValue
+    }
+    
+    func getValue() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+
         return value
     }
 }
