@@ -10,6 +10,7 @@ import notify
 import Darwin
 import Combine
 import Foundation
+import os
 
 enum SwiftPrimitive: String, CaseIterable {
     case plainClass
@@ -70,5 +71,48 @@ nonisolated final class CounterNSLock: @unchecked Sendable, SwiftPrimitiveConcur
         defer { lock.unlock() }
 
         return value
+    }
+}
+
+nonisolated final class CounterOSAllocatedUnfairLock: SwiftPrimitiveConcurrencyTester {
+    private let lock = OSAllocatedUnfairLock(initialState: 0)
+
+    func increment(iterationIndex: Int) -> Int {
+        lock.withLock { value in
+            value += 1
+            return value
+        }
+    }
+
+    func getValue() -> Int {
+        lock.withLock { $0 }
+    }
+}
+
+nonisolated final class CounterMutex: SwiftPrimitiveConcurrencyTester {
+    
+    private let mutexLock = Mutex(0)
+
+    func increment(iterationIndex: Int) -> Int {
+        mutexLock.withLock { value in
+            value += 1
+            return value
+        }
+    }
+
+    func getValue() -> Int {
+        mutexLock.withLock { $0 }
+    }
+}
+
+nonisolated final class CounterAtomic: SwiftPrimitiveConcurrencyTester {
+    private let counter = Atomic<Int>(0)
+
+    func increment(iterationIndex: Int) -> Int {
+        counter.wrappingAdd(1, ordering: .relaxed).newValue
+    }
+
+    func getValue() -> Int {
+        counter.load(ordering: .relaxed)
     }
 }

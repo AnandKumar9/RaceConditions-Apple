@@ -11,10 +11,16 @@ func simulatePossibleRaceCondition(_ primitive: SwiftPrimitive) async -> String 
     let counter: SwiftPrimitiveConcurrencyTester = switch primitive {
         case .plainClass:
             CounterClass()
+        case .gcdWithCombine, .actor:
+            CounterActor()
         case .nsLock:
             CounterNSLock()
-        case .gcdWithCombine, .actor, .osAllocatedUnfairLock, .mutex, .atomic:
-            CounterActor()
+        case .osAllocatedUnfairLock:
+            CounterOSAllocatedUnfairLock()
+        case .mutex:
+            CounterMutex()
+        case .atomic:
+            CounterAtomic()
     }
 
     let numberOfIterations = 100_000
@@ -29,5 +35,6 @@ func simulatePossibleRaceCondition(_ primitive: SwiftPrimitive) async -> String 
 
     let finalValue = await counter.getValue()
     let outcome = (finalValue == numberOfIterations) ? "No race condition" : "Race condition"
+    
     return "\(outcome) (\(finalValue) / \(numberOfIterations))"
 }
