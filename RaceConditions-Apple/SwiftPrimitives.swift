@@ -15,6 +15,7 @@ import os
 enum SwiftPrimitive: String, CaseIterable {
     case plainClass
     case gcdWithCombine
+    case gcdDispatchBarrier
     case actor
     case nsLock
     case osAllocatedUnfairLock
@@ -67,6 +68,28 @@ nonisolated final class CounterGCDWithCombine: SwiftPrimitiveConcurrencyTester, 
             }
             preconditionFailure("Just must publish one result")
         }.value
+    }
+}
+
+nonisolated final class CounterDispatchBarrier: SwiftPrimitiveConcurrencyTester, @unchecked Sendable {
+    private let queue = DispatchQueue(label: "CounterDispatchBarrier", attributes: .concurrent)
+    private var value = 0
+
+    func increment(iterationIndex: Int) async -> Int {
+        await withCheckedContinuation { continuation in
+            queue.async(flags: .barrier) {
+                self.value += 1
+                continuation.resume(returning: self.value)
+            }
+        }
+    }
+
+    func getValue() async -> Int {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                continuation.resume(returning: self.value)
+            }
+        }
     }
 }
 

@@ -8,23 +8,27 @@
 import Foundation
 
 func simulatePossibleRaceCondition(_ primitive: SwiftPrimitive) async -> String {
-    let counter: SwiftPrimitiveConcurrencyTester = switch primitive {
-        case .plainClass:
-            CounterClass()
-        case .gcdWithCombine:
-            CounterGCDWithCombine()
-        case .actor:
-            CounterActor()
-        case .nsLock:
-            CounterNSLock()
-        case .osAllocatedUnfairLock:
-            CounterOSAllocatedUnfairLock()
-        case .mutex:
-            CounterMutex()
-        case .atomic:
-            CounterAtomic()
+    switch primitive {
+    case .plainClass:
+        return await simulatePossibleRaceCondition(using: CounterClass())
+    case .gcdWithCombine:
+        return await simulatePossibleRaceCondition(using: CounterGCDWithCombine())
+    case .gcdDispatchBarrier:
+        return await simulatePossibleRaceCondition(using: CounterDispatchBarrier())
+    case .actor:
+        return await simulatePossibleRaceCondition(using: CounterActor())
+    case .nsLock:
+        return await simulatePossibleRaceCondition(using: CounterNSLock())
+    case .osAllocatedUnfairLock:
+        return await simulatePossibleRaceCondition(using: CounterOSAllocatedUnfairLock())
+    case .mutex:
+        return await simulatePossibleRaceCondition(using: CounterMutex())
+    case .atomic:
+        return await simulatePossibleRaceCondition(using: CounterAtomic())
     }
+}
 
+private func simulatePossibleRaceCondition(using counter: SwiftPrimitiveConcurrencyTester) async -> String {
     let numberOfIterations = 100_000
 
     await withTaskGroup(of: Void.self) { group in
