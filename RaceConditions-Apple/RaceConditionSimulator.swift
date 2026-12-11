@@ -15,10 +15,8 @@ func simulatePossibleRaceCondition(_ primitive: SwiftPrimitive) async -> String 
         return await simulatePossibleRaceCondition(using: CounterActor())
     case .gcdSerialQueue:
         return await simulatePossibleRaceCondition(using: CounterSerialQueue())
-    case .gcdSerialQueueWithTaskAndCombine:
-        return await simulatePossibleRaceCondition(using: CounterSerialQueueWithTaskAndCombine())
-    case .gcdDispatchBarrier:
-        return await simulatePossibleRaceCondition(using: CounterDispatchBarrier())
+    case .gcdConcurrentQueueBarrierFlag:
+        return await simulatePossibleRaceCondition(using: CounterConcurrentQueueBarrierFlag())
     case .gcdDispatchSemaphore:
         return await simulatePossibleRaceCondition(using: CounterDispatchSemaphore())
     case .nsLock:
