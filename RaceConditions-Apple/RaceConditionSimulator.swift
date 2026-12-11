@@ -11,12 +11,14 @@ func simulatePossibleRaceCondition(_ primitive: SwiftPrimitive) async -> String 
     switch primitive {
     case .plainClass:
         return await simulatePossibleRaceCondition(using: CounterClass())
-    case .gcdWithCombine:
-        return await simulatePossibleRaceCondition(using: CounterGCDWithCombine())
-    case .gcdDispatchBarrier:
-        return await simulatePossibleRaceCondition(using: CounterDispatchBarrier())
     case .actor:
         return await simulatePossibleRaceCondition(using: CounterActor())
+    case .gcdDispatchBarrier:
+        return await simulatePossibleRaceCondition(using: CounterDispatchBarrier())
+    case .gcdDispatchSemaphore:
+        return await simulatePossibleRaceCondition(using: CounterDispatchSemaphore())
+    case .gcdWithCombine:
+        return await simulatePossibleRaceCondition(using: CounterGCDWithCombine())
     case .nsLock:
         return await simulatePossibleRaceCondition(using: CounterNSLock())
     case .osAllocatedUnfairLock:

@@ -14,9 +14,10 @@ import os
 
 enum SwiftPrimitive: String, CaseIterable {
     case plainClass
+    case actor
     case gcdWithCombine
     case gcdDispatchBarrier
-    case actor
+    case gcdDispatchSemaphore
     case nsLock
     case osAllocatedUnfairLock
     case mutex
@@ -38,6 +39,61 @@ nonisolated final class CounterClass: SwiftPrimitiveConcurrencyTester, @unchecke
 
     func getValue() -> Int {
         value
+    }
+}
+
+actor CounterActor: SwiftPrimitiveConcurrencyTester {
+    var value = 0
+
+    func increment(iterationIndex: Int) -> Int {
+        value = value + 1
+        return value
+    }
+
+    func getValue() -> Int {
+        value
+    }
+}
+
+nonisolated final class CounterDispatchBarrier: SwiftPrimitiveConcurrencyTester, @unchecked Sendable {
+    private let queue = DispatchQueue(label: "CounterDispatchBarrier", attributes: .concurrent)
+    private var value = 0
+
+    func increment(iterationIndex: Int) async -> Int {
+        await withCheckedContinuation { continuation in
+            queue.async(flags: .barrier) {
+                self.value += 1
+                continuation.resume(returning: self.value)
+            }
+        }
+    }
+
+    func getValue() async -> Int {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                continuation.resume(returning: self.value)
+            }
+        }
+    }
+}
+
+nonisolated final class CounterDispatchSemaphore: SwiftPrimitiveConcurrencyTester, @unchecked Sendable {
+    private let semaphore = DispatchSemaphore(value: 1)
+    private var value = 0
+
+    func increment(iterationIndex: Int) -> Int {
+        semaphore.wait()
+        defer { semaphore.signal() }
+
+        value += 1
+        return value
+    }
+
+    func getValue() -> Int {
+        semaphore.wait()
+        defer { semaphore.signal() }
+
+        return value
     }
 }
 
@@ -68,41 +124,6 @@ nonisolated final class CounterGCDWithCombine: SwiftPrimitiveConcurrencyTester, 
             }
             preconditionFailure("Just must publish one result")
         }.value
-    }
-}
-
-nonisolated final class CounterDispatchBarrier: SwiftPrimitiveConcurrencyTester, @unchecked Sendable {
-    private let queue = DispatchQueue(label: "CounterDispatchBarrier", attributes: .concurrent)
-    private var value = 0
-
-    func increment(iterationIndex: Int) async -> Int {
-        await withCheckedContinuation { continuation in
-            queue.async(flags: .barrier) {
-                self.value += 1
-                continuation.resume(returning: self.value)
-            }
-        }
-    }
-
-    func getValue() async -> Int {
-        await withCheckedContinuation { continuation in
-            queue.async {
-                continuation.resume(returning: self.value)
-            }
-        }
-    }
-}
-
-actor CounterActor: SwiftPrimitiveConcurrencyTester {
-    var value = 0
-
-    func increment(iterationIndex: Int) -> Int {
-        value = value + 1
-        return value
-    }
-
-    func getValue() -> Int {
-        value
     }
 }
 
