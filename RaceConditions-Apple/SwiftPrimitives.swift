@@ -15,7 +15,8 @@ import os
 enum SwiftPrimitive: String, CaseIterable {
     case plainClass
     case actor
-    case gcdWithCombine
+    case gcdSerialQueue
+    case gcdSerialQueueWithTaskAndCombine
     case gcdDispatchBarrier
     case gcdDispatchSemaphore
     case nsLock
@@ -52,6 +53,52 @@ actor CounterActor: SwiftPrimitiveConcurrencyTester {
 
     func getValue() -> Int {
         value
+    }
+}
+
+nonisolated final class CounterSerialQueue: SwiftPrimitiveConcurrencyTester, @unchecked Sendable {
+    private let queue = DispatchQueue(label: "CounterSerialQueue")
+    private var value = 0
+
+    func increment(iterationIndex: Int) -> Int {
+        queue.sync {
+            value += 1
+            return value
+        }
+    }
+
+    func getValue() -> Int {
+        queue.sync { value }
+    }
+}
+
+nonisolated final class CounterSerialQueueWithTaskAndCombine: SwiftPrimitiveConcurrencyTester, @unchecked Sendable {
+    private let queue = DispatchQueue(label: "CounterGCDWithCombine")
+    private var value = 0
+
+    func increment(iterationIndex: Int) async -> Int {
+        await perform {
+            self.value += 1
+            return self.value
+        }
+    }
+
+    func getValue() async -> Int {
+        await perform { self.value }
+    }
+
+    private func perform(_ operation: @escaping @Sendable () -> Int) async -> Int {
+        await Task {
+            let results = Just(())
+                .receive(on: queue)
+                .map { operation() }
+                .values
+
+            for await result in results {
+                return result
+            }
+            preconditionFailure("Just must publish one result")
+        }.value
     }
 }
 
@@ -94,36 +141,6 @@ nonisolated final class CounterDispatchSemaphore: SwiftPrimitiveConcurrencyTeste
         defer { semaphore.signal() }
 
         return value
-    }
-}
-
-nonisolated final class CounterGCDWithCombine: SwiftPrimitiveConcurrencyTester, @unchecked Sendable {
-    private let queue = DispatchQueue(label: "CounterGCDWithCombine")
-    private var value = 0
-
-    func increment(iterationIndex: Int) async -> Int {
-        await perform {
-            self.value += 1
-            return self.value
-        }
-    }
-
-    func getValue() async -> Int {
-        await perform { self.value }
-    }
-
-    private func perform(_ operation: @escaping @Sendable () -> Int) async -> Int {
-        await Task {
-            let results = Just(())
-                .receive(on: queue)
-                .map { operation() }
-                .values
-
-            for await result in results {
-                return result
-            }
-            preconditionFailure("Just must publish one result")
-        }.value
     }
 }
 
