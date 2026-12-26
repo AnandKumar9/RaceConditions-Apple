@@ -45,6 +45,10 @@ nonisolated final class CounterOSAllocatedUnfairLock: SwiftPrimitiveConcurrencyT
 
     func getValue() -> Int {
         lock.withLock { $0 }
+        
+/* OSAllocatedUnfairLock is Copyable. Both copies share the lock and its state. It will be easier to make a mistake such as this with a OSAllocatedUnfairLock, and cause recursive locking resulting in a trap. */
+//        let copy = lock
+//        return lock.withLock { _ in copy.withLock { $0 } }
     }
 }
 
@@ -72,6 +76,8 @@ nonisolated final class CounterAtomic: SwiftPrimitiveConcurrencyTester {
     }
 
     func getValue() -> Int {
-        counter.load(ordering: .relaxed)
+        // Atomic is noncopyable. Uncommenting this would not compile.
+//        let copy = counter
+        return counter.load(ordering: .relaxed)
     }
 }
